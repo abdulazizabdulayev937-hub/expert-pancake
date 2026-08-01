@@ -1,0 +1,444 @@
+-- Services 
+local CoreGui = game:GetService("CoreGui") 
+local Players = game:GetService("Players") 
+local HttpService = game:GetService("HttpService") 
+local Player = Players.LocalPlayer
+
+-- Eski GUI'ni o'chirish 
+if CoreGui:FindFirstChild("VantixExecutorGUI") then 
+CoreGui.VantixExecutorGUI:Destroy() 
+end
+
+-- Asosiy ScreenGui 
+local ScreenGui = Instance.new("ScreenGui") 
+ScreenGui.Name = "eSeekplaysExecutorGUI" 
+ScreenGui.Parent = CoreGui 
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Asosiy Executor Oynasi (Main Frame) 
+local MainFrame = Instance.new("Frame") 
+MainFrame.Name = "MainFrame" 
+MainFrame.Parent = ScreenGui 
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30) 
+MainFrame.BorderSizePixel = 0 
+MainFrame.Position = UDim2.new(0.5, -200, 0.5, -130) 
+MainFrame.Size = UDim2.new(0, 400, 0, 260) 
+MainFrame.Active = true 
+MainFrame.Draggable = true
+
+-- Yuqori Panel (TopBar) 
+local TopBar = Instance.new("Frame") 
+TopBar.Name = "TopBar" 
+TopBar.Parent = MainFrame 
+TopBar.BackgroundColor3 = Color3.fromRGB(45, 45, 45) 
+TopBar.BorderSizePixel = 0 
+TopBar.Size = UDim2.new(1, 0, 0, 30)
+
+local Title = Instance.new("TextLabel") 
+Title.Name = "Title" 
+Title.Parent = TopBar 
+Title.BackgroundTransparency = 1.00 
+Title.Position = UDim2.new(0.02, 0, 0, 0) 
+Title.Size = UDim2.new(0, 200, 1, 0) 
+Title.Font = Enum.Font.SourceSansBold 
+Title.Text = "VantixExecutor - Hub" 
+Title.TextColor3 = Color3.fromRGB(255, 255, 255) 
+Title.TextSize = 16.00 
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- X (Exit) Tugmasi (Executor ichida) 
+local ExitBtn = Instance.new("TextButton") 
+ExitBtn.Name = "ExitBtn" 
+ExitBtn.Parent = TopBar 
+ExitBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50) 
+ExitBtn.BorderSizePixel = 0 
+ExitBtn.Position = UDim2.new(1, -30, 0, 0) 
+ExitBtn.Size = UDim2.new(0, 30, 0, 30) 
+ExitBtn.Font = Enum.Font.SourceSansBold 
+ExitBtn.Text = "X" 
+ExitBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+ExitBtn.TextSize = 14.00
+
+--  
+-- CHETIGA TUGMALAR (Search, Save va Qo'shimcha Drag Tugmasi) 
+-- 
+
+-- 1. Search Tugmasi 
+local SearchSideBtn = Instance.new("TextButton") 
+SearchSideBtn.Name = "SearchSideBtn" 
+SearchSideBtn.Parent = ScreenGui 
+SearchSideBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50) 
+SearchSideBtn.BorderSizePixel = 0 
+SearchSideBtn.Size = UDim2.new(0, 40, 0, 40) 
+SearchSideBtn.Font = Enum.Font.SourceSansBold 
+SearchSideBtn.Text = "🔍" 
+SearchSideBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+SearchSideBtn.TextSize = 18.00
+
+-- 2. Save Tugmasi 
+local SaveSideBtn = Instance.new("TextButton") 
+SaveSideBtn.Name = "SaveSideBtn" 
+SaveSideBtn.Parent = ScreenGui 
+SaveSideBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50) 
+SaveSideBtn.BorderSizePixel = 0 
+SaveSideBtn.Size = UDim2.new(0, 40, 0, 40) 
+SaveSideBtn.Font = Enum.Font.SourceSansBold 
+SaveSideBtn.Text = "💾" 
+SaveSideBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+SaveSideBtn.TextSize = 16.00
+
+-- 3. Qo'shimcha Drag Tugmasi (Executor uchun, chetida turadi) 
+local DragSideBtn = Instance.new("TextButton") 
+DragSideBtn.Name = "DragSideBtn" 
+DragSideBtn.Parent = ScreenGui 
+DragSideBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70) 
+DragSideBtn.BorderSizePixel = 0 
+DragSideBtn.Size = UDim2.new(0, 40, 0, 40) 
+DragSideBtn.Font = Enum.Font.SourceSansBold 
+DragSideBtn.Text = "✥" 
+DragSideBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+DragSideBtn.TextSize = 18.00
+
+-- Joylashuvlarni avtomatik moslab turish (MainFrame harakatlanganda chetdagi tugmalar ham ergashadi) 
+local function UpdateSideButtons() 
+local pos = MainFrame.AbsolutePosition 
+local size = MainFrame.AbsoluteSize
+
+SearchSideBtn.Position = UDim2.new(0, pos.X + size.X + 5, 0, pos.Y)
+SaveSideBtn.Position = UDim2.new(0, pos.X + size.X + 5, 0, pos.Y + 45)
+DragSideBtn.Position = UDim2.new(0, pos.X + size.X + 5, 0, pos.Y + 90)
+end
+
+MainFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(UpdateSideButtons) 
+task.spawn(UpdateSideButtons)
+
+-- X (Exit) bosilganda Hammasi (Search va Save ham) yo'qolishi 
+local isOpen = true 
+ExitBtn.MouseButton1Click:Connect(function() 
+isOpen = not isOpen 
+MainFrame.Visible = isOpen 
+SearchSideBtn.Visible = isOpen 
+SaveSideBtn.Visible = isOpen 
+DragSideBtn.Visible = isOpen 
+if not isOpen then 
+-- Oynalar ham ochiq bo'lsa yopib qo'yamiz 
+end 
+end)
+
+-- Script kiritish uchun Textbox (Editor) 
+local ScriptBox = Instance.new("TextBox") 
+ScriptBox.Name = "ScriptBox" 
+ScriptBox.Parent = MainFrame 
+ScriptBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+ScriptBox.BorderSizePixel = 0 
+ScriptBox.Position = UDim2.new(0.02, 0, 0.15, 0) 
+ScriptBox.Size = UDim2.new(0.96, 0, 0.55, 0) 
+ScriptBox.ClearTextOnFocus = false 
+ScriptBox.Font = Enum.Font.Code 
+ScriptBox.MultiLine = true 
+ScriptBox.PlaceholderText = "-- Bu yerga script yozing..." 
+ScriptBox.Text = "" 
+ScriptBox.TextColor3 = Color3.fromRGB(255, 255, 255) 
+ScriptBox.TextSize = 14.00 
+ScriptBox.TextXAlignment = Enum.TextXAlignment.Left 
+ScriptBox.TextYAlignment = Enum.TextYAlignment.Top
+
+local ExecuteBtn = Instance.new("TextButton") 
+ExecuteBtn.Name = "ExecuteBtn" 
+ExecuteBtn.Parent = MainFrame 
+ExecuteBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0) 
+ExecuteBtn.BorderSizePixel = 0 
+ExecuteBtn.Position = UDim2.new(0.02, 0, 0.74, 0) 
+ExecuteBtn.Size = UDim2.new(0.47, 0, 0.1, 0) 
+ExecuteBtn.Font = Enum.Font.SourceSansBold 
+ExecuteBtn.Text = "Execute" 
+ExecuteBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+ExecuteBtn.TextSize = 14.00
+
+ExecuteBtn.MouseButton1Click:Connect(function() 
+local func, err = loadstring(ScriptBox.Text) 
+if func then 
+pcall(func) 
+else 
+warn("Xatolik: " .. tostring(err)) 
+end 
+end)
+
+local ClearBtn = Instance.new("TextButton") 
+ClearBtn.Name = "ClearBtn" 
+ClearBtn.Parent = MainFrame 
+ClearBtn.BackgroundColor3 = Color3.fromRGB(170, 0, 0) 
+ClearBtn.BorderSizePixel = 0 
+ClearBtn.Position = UDim2.new(0.51, 0, 0.74, 0) 
+ClearBtn.Size = UDim2.new(0.47, 0, 0.1, 0) 
+ClearBtn.Font = Enum.Font.SourceSansBold 
+ClearBtn.Text = "Clear" 
+ClearBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+ClearBtn.TextSize = 14.00
+
+ClearBtn.MouseButton1Click:Connect(function() 
+ScriptBox.Text = "" 
+end)
+
+
+--  
+-- 1. SEARCH OYNASI (ScriptBlox API orqali qidiruv) 
+--  
+local SearchFrame = Instance.new("Frame") 
+SearchFrame.Name = "SearchFrame" 
+SearchFrame.Parent = ScreenGui 
+SearchFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30) 
+SearchFrame.BorderSizePixel = 0 
+SearchFrame.Position = UDim2.new(0.5, -200, 0.5, -130) 
+SearchFrame.Size = UDim2.new(0, 400, 0, 260) 
+SearchFrame.Visible = false 
+SearchFrame.Active = true 
+SearchFrame.Draggable = true
+
+local SearchBox = Instance.new("TextBox") 
+SearchBox.Name = "SearchBox" 
+SearchBox.Parent = SearchFrame 
+SearchBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+SearchBox.BorderSizePixel = 0 
+SearchBox.Position = UDim2.new(0.05, 0, 0.05, 0) 
+SearchBox.Size = UDim2.new(0.9, 0, 0.15, 0) 
+SearchBox.Font = Enum.Font.SourceSans 
+SearchBox.PlaceholderText = "Search Script From ScriptBlox (Enter bosing)..." 
+SearchBox.Text = "" 
+SearchBox.TextColor3 = Color3.fromRGB(255, 255, 255) 
+SearchBox.TextSize = 14.00
+
+local SearchScroll = Instance.new("ScrollingFrame") 
+SearchScroll.Name = "SearchScroll" 
+SearchScroll.Parent = SearchFrame 
+SearchScroll.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+SearchScroll.BorderSizePixel = 0 
+SearchScroll.Position = UDim2.new(0.05, 0, 0.25, 0) 
+SearchScroll.Size = UDim2.new(0.9, 0, 0.7, 0) 
+SearchScroll.CanvasSize = UDim2.new(0, 0, 0, 0) 
+SearchScroll.ScrollBarThickness = 6
+
+local UIListLayoutSearch = Instance.new("UIListLayout") 
+UIListLayoutSearch.Parent = SearchScroll 
+UIListLayoutSearch.SortOrder = Enum.SortOrder.LayoutOrder 
+UIListLayoutSearch.Padding = UDim.new(0, 5)
+
+SearchSideBtn.MouseButton1Click:Connect(function() 
+MainFrame.Visible = false 
+SearchFrame.Visible = true 
+end)
+
+-- ScriptBlox dan qidirish funksiyasi 
+SearchBox.FocusLost:Connect(function(enterPressed) 
+if enterPressed and SearchBox.Text ~= "" then 
+for _, child in ipairs(SearchScroll:GetChildren()) do 
+if child:IsA("TextButton") then child:Destroy() end 
+end
+
+    local query = SearchBox.Text
+    local url = "https://scriptblox.com/api/script/search?q=" .. HttpService:UrlEncode(query)
+    
+    local success, response = pcall(function()
+        return game:HttpGet(url)
+    end)
+    
+    if success then
+        local data = HttpService:JSONDecode(response)
+        if data and data.result and data.result.scripts then
+            local ySize = 0
+            for _, scriptObj in ipairs(data.result.scripts) do
+                ySize = ySize + 40
+                local btn = Instance.new("TextButton")
+                btn.Parent = SearchScroll
+                btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+                btn.Size = UDim2.new(1, 0, 0, 35)
+                btn.Font = Enum.Font.SourceSansBold
+                btn.Text = scriptObj.title or "No Title"
+                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                btn.TextSize = 13
+                
+                -- Script ustiga bosganda uni tanlab executorga chiqarish va Save qilish imkoniyati
+                btn.MouseButton1Click:Connect(function()
+                    ScriptBox.Text = scriptObj.script or "-- Kod topilmadi"
+                    SearchFrame.Visible = false
+                    MainFrame.Visible = true
+                end)
+            end
+            SearchScroll.CanvasSize = UDim2.new(0, 0, 0, ySize)
+        end
+    end
+end
+end)
+
+
+--  
+-- 2. SAVE OYNASI (Scroll bilan va Saqlanganlar) 
+--  
+local SaveFrame = Instance.new("Frame") 
+SaveName = "SaveFrame" 
+SaveFrame.Parent = ScreenGui 
+SaveFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30) 
+SaveFrame.BorderSizePixel = 0 
+SaveFrame.Position = UDim2.new(0.5, -200, 0.5, -130) 
+SaveFrame.Size = UDim2.new(0, 400, 0, 260) 
+SaveFrame.Visible = false 
+SaveFrame.Active = true 
+SaveFrame.Draggable = true
+
+local NameInput = Instance.new("TextBox") 
+NameInput.Name = "NameInput" 
+NameInput.Parent = SaveFrame 
+NameInput.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+NameInput.BorderSizePixel = 0 
+NameInput.Position = UDim2.new(0.05, 0, 0.05, 0) 
+NameInput.Size = UDim2.new(0.9, 0, 0.12, 0) 
+NameInput.Font = Enum.Font.SourceSans 
+NameInput.PlaceholderText = "Search Your Script Name..." 
+NameInput.Text = "" 
+NameInput.TextColor3 = Color3.fromRGB(255, 255, 255) 
+NameInput.TextSize = 13.00
+
+local CodeInput = Instance.new("TextBox") 
+CodeInput.Name = "CodeInput" 
+CodeInput.Parent = SaveFrame 
+CodeInput.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+CodeInput.BorderSizePixel = 0 
+CodeInput.Position = UDim2.new(0.05, 0, 0.2, 0) 
+CodeInput.Size = UDim2.new(0.9, 0, 0.25, 0) 
+CodeInput.Font = Enum.Font.SourceSans 
+CodeInput.MultiLine = true 
+CodeInput.PlaceholderText = "You Script Here..." 
+CodeInput.Text = "" 
+CodeInput.TextColor3 = Color3.fromRGB(255, 255, 255) 
+CodeInput.TextSize = 13.00
+
+local UploadBtn = Instance.new("TextButton") 
+UploadBtn.Name = "UploadBtn" 
+UploadBtn.Parent = SaveFrame 
+UploadBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 215) 
+UploadBtn.BorderSizePixel = 0 
+UploadBtn.Position = UDim2.new(0.05, 0, 0.47, 0) 
+UploadBtn.Size = UDim2.new(0.9, 0, 0.1, 0) 
+UploadBtn.Font = Enum.Font.SourceSansBold 
+UploadBtn.Text = "Upload (Save)" 
+UploadBtn.TextColor3 = Color3.fromRGB(255, 255, 255) 
+UploadBtn.TextSize = 13.00
+
+-- Saqlangan scriptlarni ko'rsatish uchun Scroll oynasi 
+local SavedScroll = Instance.new("ScrollingFrame") 
+SavedScroll.Name = "SavedScroll" 
+SavedScroll.Parent = SaveFrame 
+SavedScroll.BackgroundColor3 = Color3.fromRGB(20, 20, 20) 
+SavedScroll.BorderSizePixel = 0 
+SavedScroll.Position = UDim2.new(0.05, 0, 0.6, 0) 
+SavedScroll.Size = UDim2.new(0.9, 0, 0.35, 0) 
+SavedScroll.CanvasSize = UDim2.new(0, 0, 0, 0) 
+SavedScroll.ScrollBarThickness = 6
+
+local UIListLayoutSaved = Instance.new("UIListLayout") 
+UIListLayoutSaved.Parent = SavedScroll 
+UIListLayoutSaved.SortOrder = Enum.SortOrder.LayoutOrder 
+UIListLayoutSaved.Padding = UDim.new(0, 5)
+
+SaveSideBtn.MouseButton1Click:Connect(function() 
+MainFrame.Visible = false 
+SaveFrame.Visible = true 
+end)
+
+local FileName = "VantixSavedScripts.json"
+
+local function RefreshSavedList() 
+for _, child in ipairs(SavedScroll:GetChildren()) do 
+if child:IsA("TextButton") then child:Destroy() end 
+end
+
+if pcall(function() readfile(FileName) end) and readfile(FileName) ~= "" then
+    local success, decoded = pcall(function()
+        return HttpService:JSONDecode(readfile(FileName))
+    end)
+    if success then
+        local ySize = 0
+        for name, code in pairs(decoded) do
+            ySize = ySize + 35
+            local sBtn = Instance.new("TextButton")
+            sBtn.Parent = SavedScroll
+            sBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            sBtn.Size = UDim2.new(1, 0, 0, 30)
+            sBtn.Font = Enum.Font.SourceSansBold
+            sBtn.Text = name
+            sBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            sBtn.TextSize = 13
+            
+            -- Saqlangan script ustiga bosganda uni executorga yuklash
+            sBtn.MouseButton1Click:Connect(function()
+                ScriptBox.Text = code
+                SaveFrame.Visible = false
+                MainFrame.Visible = true
+            end)
+        end
+        SavedScroll.CanvasSize = UDim2.new(0, 0, 0, ySize)
+    end
+end
+end
+
+UploadBtn.MouseButton1Click:Connect(function() 
+local scriptName = NameInput.Text 
+local scriptCode = CodeInput.Text
+
+if scriptName ~= "" and scriptCode ~= "" then
+    local savedData = {}
+    if pcall(function() readfile(FileName) end) and readfile(FileName) ~= "" then
+        local success, decoded = pcall(function()
+            return HttpService:JSONDecode(readfile(FileName))
+        end)
+        if success then savedData = decoded end
+    end
+    
+    savedData[scriptName] = scriptCode
+    
+    local success, encoded = pcall(function()
+        return HttpService:JSONEncode(savedData)
+    end)
+    
+    if success then
+        writefile(FileName, encoded)
+        NameInput.Text = ""
+        CodeInput.Text = ""
+        RefreshSavedList()
+        SaveFrame.Visible = false
+        MainFrame.Visible = true
+    end
+end
+end)
+
+RefreshSavedList()
+
+-- Qo'shimcha Drag tugmasi orqali asosiy oynani surish imkoniyati 
+local dragging, dragInput, dragStart, startPos 
+DragSideBtn.InputBegan:Connect(function(input) 
+if input.UserInputType  Enum.UserInputType.MouseButton1 or input.UserInputType  Enum.UserInputType.Touch then 
+dragging = true 
+dragStart = input.Position 
+startPos = MainFrame.Position
+
+    input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then
+            dragging = false
+        end
+    end)
+end
+end)
+
+DragSideBtn.InputChanged:Connect(function(input) 
+if input.UserInputType  Enum.UserInputType.MouseMovement or input.UserInputType  Enum.UserInputType.Touch then 
+dragInput = input 
+end 
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input) 
+if input == dragInput and dragging then 
+local delta = input.Position - dragStart 
+MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y) 
+UpdateSideButtons() 
+end 
+end)
